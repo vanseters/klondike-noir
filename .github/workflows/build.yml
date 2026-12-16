@@ -1,0 +1,26 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: macos-15   # Apple Silicon
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run tests
+        run: swift test
+
+      - name: Build Klondike Noir.app
+        run: ./make-app.sh
+
+      - name: Zip the app
+        run: ditto -c -k --keepParent "build/Klondike Noir.app" "build/Klondike-Noir.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Klondike-Noir-app
+          path: build/Klondike-Noir.zip
