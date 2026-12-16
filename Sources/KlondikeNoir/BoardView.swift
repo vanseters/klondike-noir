@@ -59,6 +59,32 @@ struct NoirTable: View {
     }
 }
 
+/// Round gold button shown on the table when the game can finish itself.
+struct AutoFinishButton: View {
+    let width: CGFloat
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: width * 0.04) {
+                Image(systemName: "wand.and.stars")
+                    .font(.system(size: width * 0.2, weight: .semibold))
+                Text("Auto\nFinish")
+                    .font(.system(size: max(9, width * 0.1), weight: .semibold))
+                    .multilineTextAlignment(.center)
+            }
+            .foregroundStyle(Palette.ink)
+            .frame(width: width * 0.72, height: width * 0.72)
+            .background(Circle().fill(Palette.gold))
+            .overlay(Circle().strokeBorder(Palette.paper.opacity(0.6), lineWidth: 1))
+            .shadow(color: Palette.gold.opacity(0.45), radius: width * 0.1)
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help("Play every remaining card to the foundations (⌘F)")
+    }
+}
+
 struct DragState {
     let pile: PileID
     let index: Int
@@ -116,7 +142,16 @@ struct BoardView: View {
                         .position(placement.center)
                         .zIndex(zIndex(for: placement, dragged: dragged))
                 }
+
+                // Auto Finish sits on the table between the waste and the first foundation.
+                if model.game.canAutoFinish && !model.isAutoFinishing {
+                    AutoFinishButton(width: layout.cardWidth) { model.autoFinish() }
+                        .position(x: layout.columnX(2) + layout.cardWidth * 0.14, y: layout.topRowY)
+                        .zIndex(3000)
+                        .transition(.scale(scale: 0.6).combined(with: .opacity))
+                }
             }
+            .animation(.spring(response: 0.35, dampingFraction: 0.75), value: model.game.canAutoFinish)
             .frame(width: geometry.size.width, height: geometry.size.height)
             .coordinateSpace(name: "board")
         }
@@ -218,16 +253,6 @@ struct StatusBar: View {
             .labelsHidden()
             .fixedSize()
             .help("Every level's deals are proven winnable. Random deals may not be.")
-
-            if model.game.canAutoFinish && !model.isAutoFinishing {
-                Button {
-                    model.autoFinish()
-                } label: {
-                    Label("Auto Finish", systemImage: "wand.and.stars")
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(Palette.gold)
-            }
 
             Spacer()
 

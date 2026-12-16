@@ -45,8 +45,10 @@
 ## Download
 
 Every push to `main` builds the app on a real Apple Silicon Mac. Open the latest run on the
-**Actions** tab and download the **Klondike-Noir-app** artifact. The app is ad-hoc signed rather than notarized,
-so the first time you open it, right-click it and choose **Open**.
+**Actions** tab and download the **Klondike-Noir-app** artifact. The app is ad-hoc signed rather than notarized by Apple,
+so macOS will warn that it can't check it the first time. On macOS 15 Sequoia or later, try to open it once,
+then go to **System Settings ▸ Privacy & Security** and click **Open Anyway**. On older versions, right-click the
+app and choose **Open**.
 
 ## Build it yourself
 

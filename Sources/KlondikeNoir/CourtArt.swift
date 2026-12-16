@@ -160,7 +160,7 @@ private enum CourtPalette {
             }
         case .skin: return Color(hex: 0xECDFCF)
         case .gold: return gold
-        case .ivory: return Color(hex: 0xF6F0E3)
+        case .ivory: return Color(hex: 0xEAE2D1)
         case .ink: return outline
         case .eye: return Color(hex: 0x1E2026)
         case .lips: return Color(hex: 0x8C2E38)
@@ -193,7 +193,7 @@ struct CourtArt: View {
         let panel = RoundedRectangle(cornerRadius: width * 0.03, style: .continuous)
         let ink = Palette.ink(for: card)
         ZStack {
-            panel.fill(Color(hex: 0xF6F0E3))
+            panel.fill(Color(hex: 0xE4DCCB))
             VStack(spacing: 0) {
                 CourtPortrait(card: card, width: width)
                 CourtPortrait(card: card, width: width).rotationEffect(.degrees(180))
