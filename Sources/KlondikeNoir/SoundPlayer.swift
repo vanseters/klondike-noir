@@ -32,7 +32,7 @@ final class SoundPlayer {
             engine.connect(node, to: engine.mainMixerNode, format: format)
             nodes.append(node)
         }
-        engine.mainMixerNode.outputVolume = 0.8
+        engine.mainMixerNode.outputVolume = 0.6
     }
 
     func play(_ effect: SoundEffect, volume: Float = 1, after delay: TimeInterval = 0) {

@@ -7,6 +7,14 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 0) {
             BoardView()
+                .blur(radius: model.isPaused ? 18 : 0)
+                .allowsHitTesting(!model.isPaused)
+                .overlay {
+                    if model.isPaused {
+                        PauseOverlay()
+                            .transition(.opacity)
+                    }
+                }
             StatusBar()
         }
         .background(NoirTable())
@@ -59,29 +67,99 @@ struct NoirTable: View {
     }
 }
 
-/// Round gold button shown on the table when the game can finish itself.
+/// Auto Finish, styled as a small Art Deco plaque to match the card backs: black lacquer,
+/// a double gold frame, gold chevrons pointing toward the foundations, and spaced serif capitals.
 struct AutoFinishButton: View {
     let width: CGFloat
     let action: () -> Void
 
     var body: some View {
+        let w = width * 0.68
+        let h = width * 0.96
+        let shape = RoundedRectangle(cornerRadius: w * 0.07, style: .continuous)
         Button(action: action) {
-            VStack(spacing: width * 0.04) {
-                Image(systemName: "wand.and.stars")
-                    .font(.system(size: width * 0.2, weight: .semibold))
-                Text("Auto\nFinish")
-                    .font(.system(size: max(9, width * 0.1), weight: .semibold))
-                    .multilineTextAlignment(.center)
+            ZStack {
+                shape.fill(LinearGradient(colors: [Palette.backTop, Palette.backBottom],
+                                          startPoint: .top, endPoint: .bottom))
+                shape.strokeBorder(Palette.gold.opacity(0.9), lineWidth: max(1, w * 0.02))
+                RoundedRectangle(cornerRadius: w * 0.045, style: .continuous)
+                    .inset(by: w * 0.075)
+                    .strokeBorder(Palette.gold.opacity(0.4), lineWidth: max(0.5, w * 0.01))
+                VStack(spacing: h * 0.045) {
+                    Chevrons()
+                        .frame(width: w * 0.46, height: h * 0.2)
+                    Text("AUTO")
+                        .font(.system(size: max(8, w * 0.15), weight: .medium, design: .serif))
+                        .tracking(w * 0.035)
+                    HStack(spacing: w * 0.04) {
+                        Rectangle().frame(width: w * 0.16, height: max(0.5, w * 0.008))
+                        Rectangle().frame(width: w * 0.06, height: w * 0.06).rotationEffect(.degrees(45))
+                        Rectangle().frame(width: w * 0.16, height: max(0.5, w * 0.008))
+                    }
+                    Text("FINISH")
+                        .font(.system(size: max(8, w * 0.15), weight: .medium, design: .serif))
+                        .tracking(w * 0.035)
+                }
+                .foregroundStyle(Palette.gold)
             }
-            .foregroundStyle(Palette.ink)
-            .frame(width: width * 0.72, height: width * 0.72)
-            .background(Circle().fill(Palette.gold))
-            .overlay(Circle().strokeBorder(Palette.paper.opacity(0.6), lineWidth: 1))
-            .shadow(color: Palette.gold.opacity(0.45), radius: width * 0.1)
-            .contentShape(Circle())
+            .frame(width: w, height: h)
+            .shadow(color: .black.opacity(0.55), radius: w * 0.07, y: w * 0.03)
+            .contentShape(shape)
         }
         .buttonStyle(.plain)
         .help("Play every remaining card to the foundations (⌘F)")
+        .accessibilityLabel("Auto Finish")
+    }
+
+    /// Three nested chevrons, fading from left to right.
+    private struct Chevrons: View {
+        var body: some View {
+            Canvas { context, size in
+                let step = size.width / 4
+                for k in 0..<3 {
+                    let x = CGFloat(k) * step
+                    var p = Path()
+                    p.move(to: CGPoint(x: x, y: 0))
+                    p.addLine(to: CGPoint(x: x + step * 1.4, y: size.height / 2))
+                    p.addLine(to: CGPoint(x: x, y: size.height))
+                    context.stroke(p, with: .color(Palette.gold.opacity(0.35 + 0.3 * Double(k))),
+                                   style: StrokeStyle(lineWidth: max(1, size.height * 0.1),
+                                                      lineCap: .round, lineJoin: .miter))
+                }
+            }
+        }
+    }
+}
+
+/// Covers the (blurred) table while the game is paused.
+struct PauseOverlay: View {
+    @EnvironmentObject private var model: GameModel
+
+    var body: some View {
+        ZStack {
+            Palette.tableDark.opacity(0.72)
+            VStack(spacing: 18) {
+                HStack(spacing: 14) {
+                    Rectangle().fill(Palette.gold.opacity(0.6)).frame(width: 70, height: 1)
+                    Rectangle().fill(Palette.gold).frame(width: 7, height: 7).rotationEffect(.degrees(45))
+                    Rectangle().fill(Palette.gold.opacity(0.6)).frame(width: 70, height: 1)
+                }
+                Text("PAUSED")
+                    .font(.system(size: 34, weight: .medium, design: .serif))
+                    .tracking(10)
+                    .foregroundStyle(Palette.gold)
+                Text("The clock is stopped at \(formatTime(model.elapsed(at: Date())))")
+                    .font(.callout)
+                    .foregroundStyle(Palette.paper.opacity(0.7))
+                    .monospacedDigit()
+                Button("Resume") { model.resume() }
+                    .keyboardShortcut(.defaultAction)
+                    .controlSize(.large)
+                    .padding(.top, 4)
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { model.resume() }
     }
 }
 
@@ -276,6 +354,14 @@ struct StatusBar: View {
                     stat("Score", "\(model.game.state.score)")
                     stat("Moves", "\(model.game.state.moveCount)")
                     stat("Time", formatTime(model.elapsed(at: context.date)))
+                    Button {
+                        model.togglePause()
+                    } label: {
+                        Image(systemName: model.isPaused ? "play.fill" : "pause.fill")
+                            .frame(width: 16)
+                    }
+                    .disabled(!model.canPause && !model.isPaused)
+                    .help(model.isPaused ? "Resume (⌘P)" : "Pause the timer and hide the table (⌘P)")
                 }
             }
         }

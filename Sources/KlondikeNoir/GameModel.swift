@@ -33,6 +33,10 @@ final class GameModel: ObservableObject {
     /// What the last win earned (XP, level-up, records, achievements), for the win screen.
     @Published private(set) var lastOutcome: RecordOutcome?
     @Published var showingStats = false
+    /// The game is paused: the clock is stopped and the table is hidden.
+    @Published private(set) var isPaused = false
+    private var pauseStart: Date?
+    private var pausedTotal: TimeInterval = 0
     @Published var confirmingStatsReset = false
     /// Draw-mode filter in the Statistics window: 0 = both, 1 = Draw 1, 3 = Draw 3.
     @Published var statsDrawFilter = 0
@@ -121,7 +125,7 @@ final class GameModel: ObservableObject {
     }
 
     func draw() {
-        guard !isAutoFinishing, !game.isWon else { return }
+        guard !isAutoFinishing, !isPaused, !game.isWon else { return }
         let before = Set(game.state.waste.map(\.id))
         let recycling = game.state.stock.isEmpty
         var drew = false
@@ -141,7 +145,7 @@ final class GameModel: ObservableObject {
 
     /// Click on a card: draw if it's the stock, otherwise send it to its best destination.
     func tap(_ pile: PileID, index: Int) {
-        guard !isAutoFinishing else { return }
+        guard !isAutoFinishing, !isPaused else { return }
         if pile == .stock { draw(); return }
         guard let destination = game.bestDestination(from: pile, index: index) else {
             sounds.play(.invalid)
@@ -152,7 +156,7 @@ final class GameModel: ObservableObject {
 
     @discardableResult
     func move(from source: PileID, index: Int, to destination: PileID) -> Bool {
-        guard !isAutoFinishing else { return false }
+        guard !isAutoFinishing, !isPaused else { return false }
         let ids = Set(game.cards(in: source).dropFirst(index).map(\.id))
         let sourceCards = game.cards(in: source)
         var willFlip = false
@@ -177,7 +181,7 @@ final class GameModel: ObservableObject {
     }
 
     func undo() {
-        guard canUndo else { return }
+        guard canUndo, !isPaused else { return }
         withAnimation(Self.moveAnimation) {
             game.undo()
             recentlyMoved = []
@@ -191,7 +195,7 @@ final class GameModel: ObservableObject {
 
     /// Play every remaining card to the foundations, one at a time.
     func autoFinish() {
-        guard game.canAutoFinish, !isAutoFinishing else { return }
+        guard game.canAutoFinish, !isAutoFinishing, !isPaused else { return }
         isAutoFinishing = true
         Task { @MainActor in
             while isAutoFinishing {
@@ -267,6 +271,9 @@ final class GameModel: ObservableObject {
     }
 
     private func resetForNewDeal() {
+        isPaused = false
+        pauseStart = nil
+        pausedTotal = 0
         usedUndo = false
         resultRecorded = false
         lastOutcome = nil
@@ -293,6 +300,29 @@ final class GameModel: ObservableObject {
 
     func elapsed(at now: Date) -> TimeInterval {
         guard let start = startDate else { return 0 }
-        return (endDate ?? now).timeIntervalSince(start)
+        let end = endDate ?? pauseStart ?? now
+        return max(0, end.timeIntervalSince(start) - pausedTotal)
+    }
+
+    // MARK: - Pause
+
+    var canPause: Bool { startDate != nil && !game.isWon && !isAutoFinishing }
+
+    func togglePause() {
+        if isPaused { resume() } else { pause() }
+    }
+
+    /// Stops the clock and hides the table until `resume()`.
+    func pause() {
+        guard canPause, !isPaused else { return }
+        pauseStart = Date()
+        withAnimation(.easeInOut(duration: 0.3)) { isPaused = true }
+    }
+
+    func resume() {
+        guard isPaused else { return }
+        if let pauseStart { pausedTotal += Date().timeIntervalSince(pauseStart) }
+        pauseStart = nil
+        withAnimation(.easeInOut(duration: 0.3)) { isPaused = false }
     }
 }

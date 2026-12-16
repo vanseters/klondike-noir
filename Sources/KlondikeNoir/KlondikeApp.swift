@@ -19,6 +19,7 @@ struct KlondikeApp: App {
                 Button("New Game") { model.newGame() }
                     .keyboardShortcut("n")
             }
+            CommandGroup(replacing: .printItem) {} // frees ⌘P for Pause
             CommandGroup(replacing: .undoRedo) {
                 Button("Undo") { model.undo() }
                     .keyboardShortcut("z")
@@ -33,6 +34,9 @@ struct KlondikeApp: App {
                 Divider()
                 Button("Restart This Deal") { model.restartDeal() }
                     .keyboardShortcut("r")
+                Button(model.isPaused ? "Resume" : "Pause") { model.togglePause() }
+                    .keyboardShortcut("p")
+                    .disabled(!model.canPause && !model.isPaused)
                 Button("Statistics…") { model.showingStats = true }
                     .keyboardShortcut("s", modifiers: [.command, .shift])
                 Toggle("Sound Effects", isOn: $model.soundOn)

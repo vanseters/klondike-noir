@@ -21,6 +21,7 @@
 - Draw One or Draw Three
 - Drag and drop single cards or whole runs, or click a card to send it to the best legal spot
 - Unlimited undo, restart the deal, and Auto Finish once every card is face up
+- Pause: stops the clock and hides the table while you step away
 - A "No more useful moves" warning that ignores pointless back-and-forth moves and knows which
   stock cards you can still reach
 
@@ -75,6 +76,7 @@ Other ways to run it:
 | --- | --- |
 | New game | ⌘N |
 | Restart this deal | ⌘R |
+| Pause / resume | ⌘P |
 | Undo | ⌘Z |
 | Draw from the stock | Space |
 | Auto Finish | ⌘F |

@@ -35,11 +35,13 @@ public enum SoundSynth {
 
     private static func peak(for effect: SoundEffect) -> Float {
         switch effect {
-        case .shuffle: return 0.7
-        case .win: return 0.55
-        case .invalid: return 0.35
-        case .undo: return 0.4
-        default: return 0.6
+        // Kept well below full scale: the sounds should sit in the background.
+        case .shuffle: return 0.42
+        case .win: return 0.3
+        case .invalid: return 0.18
+        case .undo: return 0.24
+        case .flip: return 0.26
+        default: return 0.34
         }
     }
 
@@ -107,12 +109,13 @@ public enum SoundSynth {
     /// A single card edge flicking past the thumb: a few milliseconds of band-passed noise.
     private static func flick(_ rng: inout SeededGenerator, brightness: Double, length: Double) -> [Float] {
         let n = count(length)
-        var bp = BandPass(frequency: 2_200 + 2_800 * brightness, q: 0.9)
-        var lp = LowPass(amount: 0.6)
+        var bp = BandPass(frequency: 1_300 + 1_500 * brightness, q: 0.8)
+        var lp = LowPass(amount: 0.35)
+        var lp2 = LowPass(amount: 0.5)
         return (0..<n).map { i in
             let t = Float(i) / Float(n)
-            let env = t < 0.08 ? t / 0.08 : exp(-6 * (t - 0.08))
-            return lp(bp(noise(&rng))) * env
+            let env = t < 0.2 ? t / 0.2 : exp(-5 * (t - 0.2))
+            return lp2(lp(bp(noise(&rng)))) * env
         }
     }
 
@@ -139,8 +142,8 @@ public enum SoundSynth {
         // Bridge: cards cascading back together.
         let bridgeStart = count(0.74)
         let bridgeLength = count(0.3)
-        var lp = LowPass(amount: 0.18)
-        var bp = BandPass(frequency: 1_400, q: 0.7)
+        var lp = LowPass(amount: 0.12)
+        var bp = BandPass(frequency: 900, q: 0.7)
         for i in 0..<bridgeLength {
             let t = Double(i) / Double(bridgeLength)
             let env = Float(sin(Double.pi * t) * (1 - 0.5 * t))
@@ -165,12 +168,14 @@ public enum SoundSynth {
 
     /// A card set down: a short papery slap with a little low "body".
     private static func place(_ rng: inout SeededGenerator, body: Double, gain: Float) -> [Float] {
-        let n = count(0.09)
-        var lp = LowPass(amount: 0.2)
+        let n = count(0.1)
+        var lp = LowPass(amount: 0.1)
+        var lp2 = LowPass(amount: 0.25)
         return tapered((0..<n).map { i in
             let t = Double(i) / sampleRate
-            let slap = lp(noise(&rng)) * Float(exp(-t * 140))
-            let thump = Float(sin(2 * Double.pi * body * t) * exp(-t * 60)) * 0.5
+            let attack = Float(min(1, t / 0.003))
+            let slap = lp2(lp(noise(&rng))) * Float(exp(-t * 110)) * attack
+            let thump = Float(sin(2 * Double.pi * body * t) * exp(-t * 55)) * 0.35 * attack
             return (slap + thump) * gain
         })
     }
@@ -179,8 +184,8 @@ public enum SoundSynth {
     private static func slide(_ rng: inout SeededGenerator, duration: Double, brightness: Double,
                               gain: Float) -> [Float] {
         let n = count(duration)
-        var bp = BandPass(frequency: 900 + 2_500 * brightness, q: 0.6)
-        var lp = LowPass(amount: Float(0.25 + 0.4 * brightness))
+        var bp = BandPass(frequency: 700 + 1_400 * brightness, q: 0.6)
+        var lp = LowPass(amount: Float(0.15 + 0.25 * brightness))
         var out: [Float] = (0..<n).map { i in
             let t = Double(i) / Double(n)
             let env = Float(pow(sin(Double.pi * min(1, t * 1.15)), 1.5))
@@ -194,13 +199,14 @@ public enum SoundSynth {
     /// A card turned over: a quick airy swish ending in a soft snap.
     private static func flip(_ rng: inout SeededGenerator) -> [Float] {
         let n = count(0.075)
-        var bp = BandPass(frequency: 3_200, q: 1.2)
+        var bp = BandPass(frequency: 1_900, q: 1.0)
+        var soften = LowPass(amount: 0.3)
         var out: [Float] = (0..<n).map { i in
             let t = Double(i) / Double(n)
             let env = Float(t < 0.7 ? pow(t / 0.7, 2) : exp(-(t - 0.7) * 18))
-            return bp(noise(&rng)) * env * 0.8
+            return soften(bp(noise(&rng))) * env * 0.8
         }
-        mix(flick(&rng, brightness: 0.8, length: 0.006), into: &out, at: Int(Double(n) * 0.68), gain: 0.9)
+        mix(flick(&rng, brightness: 0.5, length: 0.008), into: &out, at: Int(Double(n) * 0.68), gain: 0.5)
         return out
     }
 
@@ -208,7 +214,7 @@ public enum SoundSynth {
     private static func foundation(_ rng: inout SeededGenerator) -> [Float] {
         var out = place(&rng, body: 190, gain: 0.8)
         out += [Float](repeating: 0, count: count(0.6))
-        mix(bell(frequency: 1_568, duration: 0.65, gain: 0.18), into: &out, at: count(0.005))
+        mix(bell(frequency: 1_046.5, duration: 0.65, gain: 0.1), into: &out, at: count(0.01))
         return out
     }
 
@@ -216,10 +222,10 @@ public enum SoundSynth {
         let n = count(duration)
         return tapered((0..<n).map { i in
             let t = Double(i) / sampleRate
-            let attack = min(1, t / 0.004)
+            let attack = min(1, t / 0.012)
             let s = sin(2 * Double.pi * frequency * t)
-                + 0.35 * sin(2 * Double.pi * frequency * 2.01 * t) * exp(-t * 12)
-                + 0.12 * sin(2 * Double.pi * frequency * 3.0 * t) * exp(-t * 20)
+                + 0.18 * sin(2 * Double.pi * frequency * 2.01 * t) * exp(-t * 14)
+                + 0.05 * sin(2 * Double.pi * frequency * 3.0 * t) * exp(-t * 24)
             return Float(s * attack * exp(-t * 7)) * gain
         }, fade: 0.05)
     }
@@ -229,18 +235,18 @@ public enum SoundSynth {
         let n = count(0.09)
         return (0..<n).map { i in
             let t = Double(i) / sampleRate
-            let s = sin(2 * Double.pi * 420 * t) + 0.4 * sin(2 * Double.pi * 690 * t)
-            return Float(s * exp(-t * 55))
+            let s = sin(2 * Double.pi * 300 * t) + 0.25 * sin(2 * Double.pi * 520 * t)
+            return Float(s * min(1, t / 0.004) * exp(-t * 50))
         }
     }
 
     /// A short rising arpeggio of soft bells (C major, with a final octave).
     private static func win() -> [Float] {
         var out = [Float](repeating: 0, count: count(1.75))
-        let notes: [Double] = [523.25, 659.25, 783.99, 1046.5]
+        let notes: [Double] = [261.63, 329.63, 392.0, 523.25]
         for (i, f) in notes.enumerated() {
             let gain: Float = i == notes.count - 1 ? 0.5 : 0.38
-            mix(bell(frequency: f, duration: 1.4, gain: gain), into: &out, at: count(0.11 * Double(i)))
+            mix(bell(frequency: f, duration: 1.4, gain: gain), into: &out, at: count(0.13 * Double(i)))
         }
         return out
     }
