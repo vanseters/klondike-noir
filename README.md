@@ -43,13 +43,19 @@
 - Sound effects synthesized at launch: riffle shuffle, draw, place, flip, foundation, undo and a win chime,
   with an on/off switch
 
-## Download
+## Install
 
-Every push to `main` builds the app on a real Apple Silicon Mac. Open the latest run on the
-**Actions** tab and download the **Klondike-Noir-app** artifact. The app is ad-hoc signed rather than notarized by Apple,
-so macOS will warn that it can't check it the first time. On macOS 15 Sequoia or later, try to open it once,
-then go to **System Settings ▸ Privacy & Security** and click **Open Anyway**. On older versions, right-click the
-app and choose **Open**.
+1. Download the latest **Klondike-Noir-vX.Y.Z.zip** from the [Releases page](https://github.com/vanseters/klondike-noir/releases/latest) and double-click it to unzip.
+2. Drag **Klondike Noir** into your **Applications** folder.
+3. Open it. The app is ad-hoc signed rather than notarized by Apple, so the first time macOS warns that it can't check it:
+   - **macOS 15 Sequoia and later:** click **Done**, open **System Settings ▸ Privacy & Security**, scroll down and click
+     **Open Anyway**, then confirm.
+   - **macOS 13–14:** right-click (or Control-click) the app, choose **Open**, then click **Open**.
+
+   You only need to do this once. Requires macOS 13 Ventura or later on an Apple Silicon Mac.
+
+Pushing a tag like `v1.0.0` builds the app on GitHub Actions and publishes it as a Release
+(notes come from `docs/release-notes/<tag>.md`).
 
 ## Build it yourself
 

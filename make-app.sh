@@ -12,6 +12,11 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/KlondikeNoir" "$APP/Contents/MacOS/KlondikeNoir"
 cp Support/Info.plist "$APP/Contents/Info.plist"
+# Optional: VERSION=1.2.3 ./make-app.sh stamps that version into the app (the release workflow does this from the tag).
+if [ -n "${VERSION:-}" ]; then
+  /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"
+  /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${BUILD_NUMBER:-1}" "$APP/Contents/Info.plist"
+fi
 cp Support/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
 # Ad-hoc signature: required for arm64 binaries to launch; no developer account needed.
