@@ -232,6 +232,10 @@ struct BoardView: View {
             .animation(.spring(response: 0.35, dampingFraction: 0.75), value: model.game.canAutoFinish)
             .frame(width: geometry.size.width, height: geometry.size.height)
             .coordinateSpace(name: "board")
+            // Pausing mid-drag puts the card back, so it can't be left hanging behind the overlay.
+            .onChange(of: model.isPaused) { paused in
+                if paused { drag = nil }
+            }
         }
     }
 
@@ -260,7 +264,7 @@ struct BoardView: View {
         DragGesture(minimumDistance: 3, coordinateSpace: .named("board"))
             .onChanged { value in
                 if drag == nil {
-                    guard !model.isAutoFinishing,
+                    guard !model.isAutoFinishing, !model.isPaused,
                           model.game.canPickUp(from: placement.pile, index: placement.index) else { return }
                     drag = DragState(pile: placement.pile, index: placement.index, translation: .zero)
                 }
@@ -360,8 +364,9 @@ struct StatusBar: View {
                         Image(systemName: model.isPaused ? "play.fill" : "pause.fill")
                             .frame(width: 16)
                     }
+                    .keyboardShortcut("p") // Space, the main shortcut, is on the Game menu item
                     .disabled(!model.canPause && !model.isPaused)
-                    .help(model.isPaused ? "Resume (⌘P)" : "Pause the timer and hide the table (⌘P)")
+                    .help(model.isPaused ? "Resume (Space)" : "Pause the timer and hide the table (Space)")
                 }
             }
         }

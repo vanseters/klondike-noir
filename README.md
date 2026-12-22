@@ -82,9 +82,9 @@ Other ways to run it:
 | --- | --- |
 | New game | ⌘N |
 | Restart this deal | ⌘R |
-| Pause / resume | ⌘P |
+| Pause / resume | Space (or ⌘P) |
 | Undo | ⌘Z |
-| Draw from the stock | Space |
+| Draw from the stock | ⌘D (or click it) |
 | Auto Finish | ⌘F |
 | Statistics | ⌘⇧S |
 | Sound on/off | ⌘⇧M |
