@@ -1,30 +1,32 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
-import KlondikeCore
 
 /// Where a card sits on screen.
-struct Placement: Identifiable {
-    let card: Card
-    let pile: PileID
-    let index: Int
-    let center: CGPoint
-    let z: Double
-    var id: Int { card.id }
+public struct Placement: Identifiable {
+    public let card: Card
+    public let pile: PileID
+    public let index: Int
+    public let center: CGPoint
+    public let z: Double
+    public var id: Int { card.id }
 }
 
 /// Pure geometry for the table: card size, pile positions, tableau fanning and drop targets.
 /// Everything scales with the window.
-struct BoardLayout {
-    static let aspect: CGFloat = 1.4
+public struct BoardLayout {
+    public static let aspect: CGFloat = 1.4
 
-    let size: CGSize
-    let cardWidth: CGFloat
-    let cardHeight: CGFloat
-    let gap: CGFloat
-    let leftEdge: CGFloat
-    let topRowY: CGFloat
-    let tableauY: CGFloat
+    public let size: CGSize
+    public let cardWidth: CGFloat
+    public let cardHeight: CGFloat
+    public let gap: CGFloat
+    public let leftEdge: CGFloat
+    public let topRowY: CGFloat
+    public let tableauY: CGFloat
 
-    init(size: CGSize) {
+    public init(size: CGSize) {
         self.size = size
         let byWidth = size.width / 8.4
         let byHeight = size.height / (Self.aspect * 4.2)
@@ -36,13 +38,13 @@ struct BoardLayout {
         tableauY = topRowY + cardHeight + cardWidth * 0.3
     }
 
-    var cardSize: CGSize { CGSize(width: cardWidth, height: cardHeight) }
+    public var cardSize: CGSize { CGSize(width: cardWidth, height: cardHeight) }
 
-    func columnX(_ column: Int) -> CGFloat {
+    public func columnX(_ column: Int) -> CGFloat {
         leftEdge + CGFloat(column) * (cardWidth + gap) + cardWidth / 2
     }
 
-    func slotCenter(_ pile: PileID) -> CGPoint {
+    public func slotCenter(_ pile: PileID) -> CGPoint {
         switch pile {
         case .stock: return CGPoint(x: columnX(0), y: topRowY)
         case .waste: return CGPoint(x: columnX(1), y: topRowY)
@@ -51,12 +53,12 @@ struct BoardLayout {
         }
     }
 
-    func rect(centeredAt point: CGPoint) -> CGRect {
+    public func rect(centeredAt point: CGPoint) -> CGRect {
         CGRect(x: point.x - cardWidth / 2, y: point.y - cardHeight / 2, width: cardWidth, height: cardHeight)
     }
 
     /// Vertical offsets for each card in a tableau column, squeezed when the column gets long.
-    func tableauOffsets(_ column: [Card]) -> [CGFloat] {
+    public func tableauOffsets(_ column: [Card]) -> [CGFloat] {
         guard !column.isEmpty else { return [] }
         let downStep = cardHeight * 0.1
         var upStep = cardHeight * 0.26
@@ -78,7 +80,7 @@ struct BoardLayout {
         return offsets
     }
 
-    func placements(for state: TableState, drawCount: Int) -> [Placement] {
+    public func placements(for state: TableState, drawCount: Int) -> [Placement] {
         var result: [Placement] = []
         result.reserveCapacity(52)
 
@@ -114,7 +116,7 @@ struct BoardLayout {
     }
 
     /// The area that accepts a drop for a pile. Tableau columns accept drops anywhere along their length.
-    func dropRect(for pile: PileID, state: TableState) -> CGRect {
+    public func dropRect(for pile: PileID, state: TableState) -> CGRect {
         let slot = rect(centeredAt: slotCenter(pile))
         guard case .tableau(let c) = pile, let lastOffset = tableauOffsets(state.tableau[c]).last else {
             return slot
@@ -123,7 +125,7 @@ struct BoardLayout {
     }
 
     /// The legal pile that the dragged card overlaps most, if any.
-    func dropTarget(for dragged: CGRect, state: TableState, isLegal: (PileID) -> Bool) -> PileID? {
+    public func dropTarget(for dragged: CGRect, state: TableState, isLegal: (PileID) -> Bool) -> PileID? {
         var best: (pile: PileID, area: CGFloat)?
         for pile in PileID.allFoundations + PileID.allTableaus where isLegal(pile) {
             let overlap = dropRect(for: pile, state: state).intersection(dragged)

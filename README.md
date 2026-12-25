@@ -5,7 +5,8 @@
 <h1 align="center">Klondike Noir</h1>
 
 <p align="center">
-  Klondike solitaire in black, ivory and gold: a native Apple Silicon Mac app written in Swift and SwiftUI.<br>
+  Klondike solitaire in black, ivory and gold, written in Swift: a native SwiftUI app for Apple Silicon Macs<br>
+  and a native GTK 4 app for Arch Linux and Omarchy on ARM.<br>
   A spotlit black table, Art Deco card backs, original engraved court cards, winnable deals rated from Easy to Grandmaster, stats, achievements
   and synthesized sound. No dependencies, no audio or image files.
 </p>
@@ -43,7 +44,7 @@
 - Sound effects synthesized at launch: riffle shuffle, draw, place, flip, foundation, undo and a win chime,
   with an on/off switch
 
-## Install
+## Install on a Mac
 
 1. Download the latest **Klondike-Noir-vX.Y.Z.zip** from the [Releases page](https://github.com/vanseters/klondike-noir/releases/latest) and double-click it to unzip.
 2. Drag **Klondike Noir** into your **Applications** folder.
@@ -54,10 +55,29 @@
 
    You only need to do this once. Requires macOS 13 Ventura or later on an Apple Silicon Mac.
 
-Pushing a tag like `v1.0.0` builds the app on GitHub Actions and publishes it as a Release
+## Install on Omarchy or Arch Linux (ARM)
+
+1. Download the latest **klondike-noir-X.Y.Z-1-aarch64.pkg.tar.xz** (or `.zst`) from the
+   [Releases page](https://github.com/vanseters/klondike-noir/releases/latest). Linux packages start with version 1.1.0.
+2. Install it. This also installs GTK 4 if you don't have it:
+
+   ```bash
+   sudo pacman -U ~/Downloads/klondike-noir-*-aarch64.pkg.tar.*
+   ```
+3. Open **Klondike Noir** from the app launcher, or run `klondike-noir`.
+
+It is a native Wayland app that fits itself to whatever tile it's given. To have Hyprland float it instead, add a window
+rule for the class `io.github.vanseters.KlondikeNoir`. Statistics and settings are kept in
+`~/.local/share/klondike-noir/save.json`. Remove the game with `sudo pacman -R klondike-noir`.
+
+## Releases
+
+Pushing a tag like `v1.1.0` builds both apps on GitHub Actions and publishes them as a Release
 (notes come from `docs/release-notes/<tag>.md`).
 
 ## Build it yourself
+
+### Mac
 
 Requirements: an Apple Silicon Mac, macOS 13 Ventura or later, and Xcode 15+ or just the Command Line Tools
 (`xcode-select --install`). The code avoids SwiftUI's `@State` macro, whose compiler plugin ships only
@@ -76,7 +96,23 @@ Other ways to run it:
 - Open `Package.swift` in Xcode, pick the **KlondikeNoir** scheme and **My Mac**, and press ⌘R
 - `swift test` runs the engine tests
 
+### Linux
+
+Requirements: Swift 5.9 or later, GTK 4.12 or later and the PulseAudio client library, with their development files
+(`apt install libgtk-4-dev libpulse-dev` on Ubuntu 24.04; `pacman -S gtk4 libpulse` on Arch). Sound works with PipeWire too.
+
+```bash
+swift run klondike-noir   # run it straight from the terminal
+swift test                # engine tests plus the Linux app's own
+./make-linux.sh           # builds build/klondike-noir-linux-<arch>.tar.gz
+```
+
+Swift isn't packaged for Arch Linux ARM, so the released package is built on Ubuntu for ARM with the Swift runtime
+linked in, then packaged by `packaging/arch/PKGBUILD` and tested on Arch Linux ARM.
+
 ## Keyboard shortcuts
+
+On Linux, use Ctrl in place of ⌘. Ctrl+Q quits.
 
 | Action | Keys |
 | --- | --- |
@@ -105,11 +141,17 @@ Other ways to run it:
 Sources/KlondikeCore/      Pure Swift, no UI, builds and tests on Linux too:
                            rules, scoring and undo, the solver, difficulty levels and the
                            library of rated deals, stuck-position detection, stats and XP,
-                           and sound synthesis
+                           sound synthesis, table layout and the court-card artwork data
 Sources/KlondikeNoir/      The SwiftUI app: window and menus, board layout, drag and drop,
                            card art (including CourtArt), statistics window, audio playback
+Sources/KlondikeLinux/     The GTK 4 app: the same game drawn with Cairo and GTK's scene graph,
+                           with sound through PulseAudio or PipeWire
+Sources/CGtk4, CPulseSimple  Module maps that let Swift call those C libraries
 Tests/KlondikeCoreTests/   Engine tests, including 200 randomized games checking invariants
 Support/                   Info.plist and app icon used by make-app.sh
+Tests/KlondikeLinuxTests/  Tests for the Linux app's timing, statistics and saving
+packaging/                 Linux menu entry, icons, Arch package and a headless launch test
+make-linux.sh              Builds the Linux app into a tarball
 make-app.sh                Builds and ad-hoc signs "build/Klondike Noir.app"
 ```
 

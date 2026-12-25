@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Klondike Noir
+GenericName=Solitaire
+Comment=Klondike solitaire in black, ivory and gold
+Exec=klondike-noir
+Icon=io.github.vanseters.KlondikeNoir
+Terminal=false
+Categories=Game;CardGame;
+Keywords=solitaire;patience;cards;klondike;
+StartupWMClass=io.github.vanseters.KlondikeNoir

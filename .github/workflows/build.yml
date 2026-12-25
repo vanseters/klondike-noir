@@ -6,6 +6,9 @@ on:
   pull_request:
 
 jobs:
+  linux:
+    uses: ./.github/workflows/linux.yml
+
   build:
     runs-on: macos-15   # Apple Silicon
     steps:

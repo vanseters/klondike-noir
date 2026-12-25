@@ -1,0 +1,21 @@
+# Packages the prebuilt Linux tarball for Arch Linux, Arch Linux ARM and Omarchy.
+# Swift isn't in the Arch Linux ARM repositories, so the binary is built separately by ../../make-linux.sh:
+# put build/klondike-noir-linux-<arch>.tar.gz next to this file and run `makepkg`.
+# The version comes from VERSION when set (the release workflow passes the tag).
+pkgname=klondike-noir
+pkgver="${VERSION:-1.1.0}"
+pkgrel=1
+pkgdesc="Klondike solitaire in black, ivory and gold"
+arch=(aarch64 x86_64)
+url="https://github.com/vanseters/klondike-noir"
+license=(GPL-3.0-only)
+depends=(gtk4 libpulse gcc-libs glibc hicolor-icon-theme adwaita-icon-theme)
+optdepends=("noto-fonts: the intended serif lettering")
+options=(!strip !debug)
+source=("klondike-noir-linux-$CARCH.tar.gz")
+sha256sums=(SKIP) # built locally or in the same workflow run
+
+package() {
+  install -d "$pkgdir/usr"
+  cp -r "$srcdir/bin" "$srcdir/share" "$pkgdir/usr/"
+}

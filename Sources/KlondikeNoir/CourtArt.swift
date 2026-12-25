@@ -1,17 +1,7 @@
 import KlondikeCore
 import SwiftUI
 
-/// Colour slots used by the court-card artwork. Suit-specific ones are resolved per card.
-enum CourtInk {
-    case primary, accent, hair, skin, gold, ivory, ink, eye, lips, jewel, leaf, wood, steel, rose, ray
-}
-
-/// Engraving-style textures drawn over a shape's fill, clipped to the shape.
-enum CourtPattern {
-    case hatch    // fine diagonal shading
-    case strands  // hair texture
-    case lattice  // gold brocade on the robes
-
+extension CourtPattern {
     /// Pattern lines in the 100 x 80 art box (with margin), built once.
     var lines: Path {
         switch self {
@@ -66,18 +56,17 @@ enum CourtPattern {
     }()
 }
 
-/// One filled and/or outlined shape of a portrait.
-struct CourtShape {
+/// A shape of a portrait with its outline parsed, ready to draw.
+struct CourtPath {
     let path: Path
-    let fill: CourtInk?
-    let stroke: CGFloat
-    let pattern: CourtPattern?
+    let shape: CourtShape
 
-    init(_ svg: String, fill: CourtInk?, stroke: CGFloat, pattern: CourtPattern? = nil) {
-        self.path = SVGPath.parse(svg)
-        self.fill = fill
-        self.stroke = stroke
-        self.pattern = pattern
+    static let jack = parse(CourtArtData.jack)
+    static let queen = parse(CourtArtData.queen)
+    static let king = parse(CourtArtData.king)
+
+    private static func parse(_ shapes: [CourtShape]) -> [CourtPath] {
+        shapes.map { CourtPath(path: SVGPath.parse($0.svg), shape: $0) }
     }
 }
 
@@ -134,43 +123,7 @@ private enum CourtPalette {
     static let gold = Color(hex: 0xC9A04E)
 
     static func color(_ ink: CourtInk, for card: Card) -> Color {
-        switch ink {
-        case .primary: return card.isRed ? Color(hex: 0x8C1626) : Color(hex: 0x17181D)
-        case .accent:
-            switch card.suit {
-            case .spades: return Color(hex: 0x4B4E57)   // pewter
-            case .hearts: return Color(hex: 0x4A1220)   // oxblood
-            case .diamonds: return Color(hex: 0x8A6A3A) // bronze
-            case .clubs: return Color(hex: 0x2F3B36)    // bottle green-black
-            }
-        case .hair:
-            if card.rank == 13 { // Kings are older: greys and silvers
-                switch card.suit {
-                case .spades: return Color(hex: 0x8E9096)
-                case .hearts: return Color(hex: 0xBDB7AD)
-                case .diamonds: return Color(hex: 0xA99880)
-                case .clubs: return Color(hex: 0xE2DED6)
-                }
-            }
-            switch card.suit {
-            case .spades: return Color(hex: 0x1C1B1E)
-            case .hearts: return Color(hex: 0x3A1D15)
-            case .diamonds: return Color(hex: 0x9A8263)
-            case .clubs: return Color(hex: 0x2A231E)
-            }
-        case .skin: return Color(hex: 0xECDFCF)
-        case .gold: return gold
-        case .ivory: return Color(hex: 0xEAE2D1)
-        case .ink: return outline
-        case .eye: return Color(hex: 0x1E2026)
-        case .lips: return Color(hex: 0x8C2E38)
-        case .jewel: return Color(hex: 0x1A1B20)    // onyx
-        case .leaf: return Color(hex: 0x2F3B33)
-        case .wood: return Color(hex: 0x4A3A2C)
-        case .steel: return Color(hex: 0xA9ADB3)
-        case .rose: return Color(hex: 0x8C1626)
-        case .ray: return gold.opacity(0.16)
-        }
+        Color(hex: ink.hex(for: card)).opacity(ink.opacity)
     }
 }
 
@@ -215,11 +168,11 @@ private struct CourtPortrait: View {
     let card: Card
     let width: CGFloat
 
-    private var shapes: [CourtShape] {
+    private var shapes: [CourtPath] {
         switch card.rank {
-        case 13: return CourtArtData.king
-        case 12: return CourtArtData.queen
-        default: return CourtArtData.jack
+        case 13: return CourtPath.king
+        case 12: return CourtPath.queen
+        default: return CourtPath.jack
         }
     }
 
@@ -230,8 +183,9 @@ private struct CourtPortrait: View {
             let origin = CGPoint(x: (size.width - 100 * scale) / 2, y: size.height - 80 * scale)
             let transform = CGAffineTransform(translationX: origin.x, y: origin.y).scaledBy(x: scale, y: scale)
 
-            for shape in shapes {
-                let path = shape.path.applying(transform)
+            for item in shapes {
+                let shape = item.shape
+                let path = item.path.applying(transform)
                 if let fill = shape.fill {
                     context.fill(path, with: .color(CourtPalette.color(fill, for: card)))
                 }
