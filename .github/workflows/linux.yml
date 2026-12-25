@@ -64,8 +64,11 @@ jobs:
           if ldd /usr/bin/klondike-noir | grep "not found"; then exit 1; fi
 
       - name: Open the game and take a screenshot
+        shell: bash # with pipefail, so that a failure isn't hidden by the pipe
         run: |
           pacman -S --noconfirm --needed sway grim imagemagick noto-fonts
+          # Containers refuse to start programs that ask for extra privileges; sway only wants them for priority.
+          setcap -r "$(command -v sway)" || true
           packaging/linux/smoke-test.sh screenshot.png | tee result.txt
           echo "::notice title=Arch Linux ARM::$(tail -1 result.txt); $(pacman -Q gtk4 glibc klondike-noir | tr '\n' ' ')"
 
