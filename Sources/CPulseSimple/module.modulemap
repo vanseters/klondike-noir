@@ -1,0 +1,4 @@
+module CPulseSimple [system] {
+    header "shim.h"
+    export *
+}

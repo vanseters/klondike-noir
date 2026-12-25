@@ -1,9 +1,9 @@
 // Generated from the court-card artwork source (v2, engraved style).
 // Each half is a 100 x 80 box; y = 80 is the mirror line. Paths use absolute SVG commands M, L, C, Q, Z.
-// Colours are tokens resolved per suit in CourtArt.swift; patterns are engraving textures drawn over the fill.
+// Colours are tokens resolved per suit in CourtShape.swift; patterns are engraving textures drawn over the fill.
 
-enum CourtArtData {
-    static let jack: [CourtShape] = [
+public enum CourtArtData {
+    public static let jack: [CourtShape] = [
         CourtShape("M 50 80 L -70 80 L -68.78 62.92 Z", fill: .ray, stroke: 0, pattern: nil),
         CourtShape("M 50 80 L -65.14 46.19 L -59.16 30.15 Z", fill: .ray, stroke: 0, pattern: nil),
         CourtShape("M 50 80 L -50.95 15.12 L -40.69 1.42 Z", fill: .ray, stroke: 0, pattern: nil),
@@ -57,7 +57,7 @@ enum CourtArtData {
         CourtShape("M 36 24.6 C 44 20.6 56 19.8 64.4 22.4 L 64 20.8 C 56 18.4 44 19 36.4 23 Z", fill: .gold, stroke: 0.45, pattern: nil),
         CourtShape("M 60.1 18.4 C 60.1 17.68 60.68 17.1 61.4 17.1 C 62.12 17.1 62.7 17.68 62.7 18.4 C 62.7 19.12 62.12 19.7 61.4 19.7 C 60.68 19.7 60.1 19.12 60.1 18.4 Z", fill: .jewel, stroke: 0.45, pattern: nil),
     ]
-    static let queen: [CourtShape] = [
+    public static let queen: [CourtShape] = [
         CourtShape("M 50 80 L -70 80 L -68.78 62.92 Z", fill: .ray, stroke: 0, pattern: nil),
         CourtShape("M 50 80 L -65.14 46.19 L -59.16 30.15 Z", fill: .ray, stroke: 0, pattern: nil),
         CourtShape("M 50 80 L -50.95 15.12 L -40.69 1.42 Z", fill: .ray, stroke: 0, pattern: nil),
@@ -128,7 +128,7 @@ enum CourtArtData {
         CourtShape("M 28.6 53.2 C 28.6 51.32 30.3 49.8 32.4 49.8 C 34.5 49.8 36.2 51.32 36.2 53.2 C 36.2 55.08 34.5 56.6 32.4 56.6 C 30.3 56.6 28.6 55.08 28.6 53.2 Z", fill: .rose, stroke: 0.75, pattern: nil),
         CourtShape("M 30.2 53.4 C 30.6 51.4 33.8 51 34.6 53 C 33.8 54.4 31.6 54.8 31.2 53.4 C 31.8 52.6 32.8 52.6 33.2 53.2", fill: nil, stroke: 0.45, pattern: nil),
     ]
-    static let king: [CourtShape] = [
+    public static let king: [CourtShape] = [
         CourtShape("M 50 80 L -70 80 L -68.78 62.92 Z", fill: .ray, stroke: 0, pattern: nil),
         CourtShape("M 50 80 L -65.14 46.19 L -59.16 30.15 Z", fill: .ray, stroke: 0, pattern: nil),
         CourtShape("M 50 80 L -50.95 15.12 L -40.69 1.42 Z", fill: .ray, stroke: 0, pattern: nil),
