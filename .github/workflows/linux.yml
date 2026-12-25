@@ -50,6 +50,8 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: |
+          # GitHub's containers don't allow the extra sandbox pacman puts around its own downloads.
+          sed -i 's/^\[options\]/[options]\nDisableSandbox/' /etc/pacman.conf
           pacman -Syu --noconfirm --needed sudo
           useradd -m builder
           chown -R builder packaging/arch
