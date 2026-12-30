@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag like v1.0.0 to build the app and publish it as a GitHub Release.
+# Push a tag like v1.0.0 to build the Mac and Linux apps and publish them as a GitHub Release.
 on:
   push:
     tags: ["v*"]
@@ -9,7 +9,23 @@ permissions:
   contents: write
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - id: tag
+        # Arch package versions can't contain a hyphen, so v1.2.0-beta1 becomes 1.2.0beta1.
+        run: V="${GITHUB_REF_NAME#v}"; echo "version=${V//-/}" >> "$GITHUB_OUTPUT"
+
+  linux:
+    needs: version
+    uses: ./.github/workflows/linux.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
   release:
+    needs: linux
     runs-on: macos-15   # Apple Silicon
     steps:
       - uses: actions/checkout@v4
@@ -25,13 +41,18 @@ jobs:
           ditto -c -k --keepParent "build/Klondike Noir.app" "build/Klondike-Noir-${GITHUB_REF_NAME}.zip"
           shasum -a 256 "build/Klondike-Noir-${GITHUB_REF_NAME}.zip" > "build/Klondike-Noir-${GITHUB_REF_NAME}.zip.sha256"
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: klondike-noir-arch-aarch64
+          path: build/linux
+
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           NOTES="docs/release-notes/${GITHUB_REF_NAME}.md"
           if [ -f "$NOTES" ]; then NOTES_ARG=(--notes-file "$NOTES"); else NOTES_ARG=(--generate-notes); fi
-          ASSETS=("build/Klondike-Noir-${GITHUB_REF_NAME}.zip" "build/Klondike-Noir-${GITHUB_REF_NAME}.zip.sha256")
+          ASSETS=("build/Klondike-Noir-${GITHUB_REF_NAME}.zip" "build/Klondike-Noir-${GITHUB_REF_NAME}.zip.sha256" build/linux/*.pkg.tar.*)
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             # The release was already created on github.com: attach the app and fill in the notes.
             gh release upload "$GITHUB_REF_NAME" "${ASSETS[@]}" --clobber

@@ -1,0 +1,85 @@
+name: Linux (ARM)
+
+# Builds the Linux app on an ARM machine, packages it for Arch Linux ARM, then installs the package on a clean
+# Arch Linux ARM system and opens it. Called by the Build and Release workflows.
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Version for the package, without the leading v. Empty for the PKGBUILD's own.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    container: swift:6.1-noble
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install GTK 4 and PulseAudio development files
+        run: apt-get update -q && apt-get install -y -q libgtk-4-dev libpulse-dev
+
+      - name: Run tests
+        run: swift test
+
+      - name: Build
+        run: ./make-linux.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: klondike-noir-linux-aarch64
+          path: build/*.tar.gz
+
+  package:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    container: menci/archlinuxarm:base-devel
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: klondike-noir-linux-aarch64
+          path: packaging/arch
+
+      - name: Build the package
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          # GitHub's containers don't allow the extra sandbox pacman puts around its own downloads.
+          sed -i 's/^\[options\]/[options]\nDisableSandbox/' /etc/pacman.conf
+          pacman -Syu --noconfirm --needed sudo
+          useradd -m builder
+          chown -R builder packaging/arch
+          # --nodeps: nothing is compiled here, so the game's own dependencies aren't needed yet.
+          cd packaging/arch && sudo -u builder --preserve-env=VERSION makepkg --nodeps
+
+      - name: Install it on this clean system
+        run: |
+          pacman -U --noconfirm packaging/arch/*.pkg.tar.*
+          if ldd /usr/bin/klondike-noir | grep "not found"; then exit 1; fi
+
+      - name: Open the game and take a screenshot
+        shell: bash # with pipefail, so that a failure isn't hidden by the pipe
+        run: |
+          pacman -S --noconfirm --needed sway grim imagemagick noto-fonts
+          # Containers refuse to start programs that ask for extra privileges; sway only wants them for priority.
+          setcap -r "$(command -v sway)" || true
+          packaging/linux/smoke-test.sh screenshot.png | tee result.txt
+          echo "::notice title=Arch Linux ARM::$(tail -1 result.txt); $(pacman -Q gtk4 glibc klondike-noir | tr '\n' ' ')"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: klondike-noir-arch-aarch64
+          path: packaging/arch/*.pkg.tar.*
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: linux-screenshot
+          path: screenshot.png
+          if-no-files-found: ignore
