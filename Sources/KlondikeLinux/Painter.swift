@@ -2,14 +2,14 @@ import CGtk4
 import Foundation
 import KlondikeCore
 
-/// Noir: a spotlit black table, ivory cards, gold detailing and one bright red (the Mac app's palette).
+/// Noir: a spotlit black table, ivory cards, gold detailing and one deep red (the Mac app's palette).
 enum Palette {
     static let tableLight: UInt32 = 0x2A2A30
     static let tableMid: UInt32 = 0x131316
     static let tableDark: UInt32 = 0x050506
     static let paper: UInt32 = 0xE0D9C9
     static let paperShade: UInt32 = 0xD1C9B7
-    static let red: UInt32 = 0xC41F30
+    static let red: UInt32 = 0x9E1A2B
     static let ink: UInt32 = 0x141519
     static let gold: UInt32 = 0xC9A14F
     static let backTop: UInt32 = 0x1C1C21

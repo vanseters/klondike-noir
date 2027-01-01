@@ -2,14 +2,14 @@ import KlondikeCore
 import SwiftUI
 
 enum Palette {
-    // Noir: a spotlit black table, ivory cards, gold detailing and one bright red.
+    // Noir: a spotlit black table, ivory cards, gold detailing and one deep red.
     static let tableLight = Color(red: 0.165, green: 0.165, blue: 0.19)
     static let tableMid = Color(red: 0.075, green: 0.075, blue: 0.087)
     static let tableDark = Color(red: 0.02, green: 0.02, blue: 0.025)
     // Card stock: a muted, warm ivory that sits softly on the dark table rather than glowing.
     static let paper = Color(red: 0.878, green: 0.851, blue: 0.788)
     static let paperShade = Color(red: 0.820, green: 0.788, blue: 0.718)
-    static let red = Color(red: 0.77, green: 0.12, blue: 0.19)
+    static let red = Color(red: 0.62, green: 0.10, blue: 0.17)
     static let ink = Color(red: 0.08, green: 0.082, blue: 0.098)
     static let gold = Color(red: 0.79, green: 0.63, blue: 0.31)
     static let backTop = Color(red: 0.11, green: 0.11, blue: 0.13)
