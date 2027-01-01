@@ -12,6 +12,10 @@
 </p>
 
 <p align="center">
+  <img src="docs/screenshot.png" width="840" alt="A new game in the Mac app: seven columns of cards on a spotlit black table, with the stock and empty foundations above">
+</p>
+
+<p align="center">
   <img src="docs/court-cards.png" width="420" alt="The twelve court cards: Jacks, Queens and Kings in each suit">
 </p>
 
