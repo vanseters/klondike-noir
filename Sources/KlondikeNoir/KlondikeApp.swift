@@ -25,6 +25,12 @@ struct KlondikeApp: App {
                     .keyboardShortcut("z")
                     .disabled(!model.canUndo)
             }
+            CommandGroup(before: .toolbar) { // in the View menu
+                Picker("Button Size", selection: $model.buttonSize) {
+                    ForEach(ButtonSize.allCases) { Text($0.title).tag($0) }
+                }
+                Divider()
+            }
             CommandMenu("Game") {
                 Button("Draw from Stock") { model.draw() }
                     .keyboardShortcut("d")

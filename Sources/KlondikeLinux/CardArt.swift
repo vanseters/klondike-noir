@@ -24,8 +24,8 @@ extension Painter {
             clip()
             if card.isFaceUp { cardFace(card, w, h) } else { cardBack(w, h) }
         }
-        color(Palette.black, 0.22)
-        border(0, 0, w, h, w * 0.08, width: 0.75)
+        if card.isFaceUp { color(Palette.black, 0.22) } else { color(Palette.backEdge) }
+        border(0, 0, w, h, w * 0.08, width: card.isFaceUp ? 0.75 : max(1, w * 0.01))
     }
 
     // MARK: Face
@@ -49,38 +49,23 @@ extension Painter {
     }
 
     private func cornerIndex(_ card: Card, _ w: Double) {
+        typealias Face = CardFaceLayout
         color(Palette.ink(for: card))
-        let x = w * 0.115
-        text(card.rankLabel, x, w * 0.135, capHeight: w * 0.145, maxWidth: w * 0.165, face: .sans)
-        suit(card.suit, x, w * 0.295, size: w * 0.115)
+        let x = w * Double(Face.indexX)
+        text(card.rankLabel, x, w * Double(Face.rankY), capHeight: w * Double(Face.rankCapHeight),
+             maxWidth: w * Double(Face.rankMaxWidth), face: .sans)
+        suit(card.suit, x, w * Double(Face.indexSuitY), size: w * Double(Face.indexSuitSize))
         fill()
     }
 
-    /// Classic pip arrangement for 2–10. Lower-half pips point downwards.
-    private static let pipLayouts: [Int: [(Double, Double)]] = {
-        let l = 0.31, c = 0.5, r = 0.69, top = 0.2, mid = 0.5, bottom = 0.8
-        let corners = [(l, top), (r, top), (l, bottom), (r, bottom)]
-        let eight = [(l, top), (r, top), (l, 0.4), (r, 0.4), (l, 0.6), (r, 0.6), (l, bottom), (r, bottom)]
-        return [
-            2: [(c, top), (c, bottom)],
-            3: [(c, top), (c, mid), (c, bottom)],
-            4: corners,
-            5: corners + [(c, mid)],
-            6: corners + [(l, mid), (r, mid)],
-            7: corners + [(l, mid), (r, mid), (c, 0.35)],
-            8: corners + [(l, mid), (r, mid), (c, 0.35), (c, 0.65)],
-            9: eight + [(c, mid)],
-            10: eight + [(c, 0.3), (c, 0.7)],
-        ]
-    }()
-
+    /// Lower-half pips point downwards.
     private func pips(_ card: Card, _ w: Double, _ h: Double) {
         color(Palette.ink(for: card))
-        for (px, py) in Self.pipLayouts[card.rank] ?? [] {
+        for pip in CardFaceLayout.pips(rank: card.rank) {
             isolated {
-                translate(px * w, py * h)
-                if py > 0.55 { rotateHalfTurn() }
-                suit(card.suit, 0, 0, size: w * 0.165)
+                translate(Double(pip.x) * w, Double(pip.y) * h)
+                if pip.y > 0.55 { rotateHalfTurn() }
+                suit(card.suit, 0, 0, size: w * Double(CardFaceLayout.pipSize))
                 fill()
             }
         }
@@ -102,7 +87,7 @@ extension Painter {
 
     /// A framed, double-ended portrait of the Jack, Queen or King, dressed in the suit's colours.
     private func court(_ card: Card, _ w: Double, _ h: Double) {
-        let pw = w * 0.62, ph = h * 0.72, r = w * 0.03
+        let pw = w * Double(CardFaceLayout.courtWidth), ph = w * Double(CardFaceLayout.courtHeight), r = w * 0.03
         let gold = CourtInk.gold.hex(for: card)
         isolated {
             translate((w - pw) / 2, (h - ph) / 2)

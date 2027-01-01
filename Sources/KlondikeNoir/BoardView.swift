@@ -29,7 +29,7 @@ struct ContentView: View {
         .overlay(alignment: .bottom) {
             if model.showsStuckWarning {
                 StuckBanner()
-                    .padding(.bottom, 64) // sits just above the status bar
+                    .padding(.bottom, model.buttonSize.barHeight + 22) // sits just above the status bar
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -300,57 +300,75 @@ struct BoardView: View {
 struct StatusBar: View {
     @EnvironmentObject private var model: GameModel
 
+    private var size: ButtonSize { model.buttonSize }
+
     var body: some View {
-        HStack(spacing: 14) {
+        // Big buttons may not all fit a narrow window, so the wordiest labels shorten first.
+        ViewThatFits(in: .horizontal) {
+            bar(showsRank: true, showsTitles: true)
+            bar(showsRank: false, showsTitles: true)
+            bar(showsRank: false, showsTitles: false)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, size.barPadding)
+        .background(.ultraThinMaterial)
+    }
+
+    private func bar(showsRank: Bool, showsTitles: Bool) -> some View {
+        HStack(spacing: size.spacing) {
             Button {
                 model.newGame()
             } label: {
-                Label("New Game", systemImage: "arrow.triangle.2.circlepath")
+                label("New Game", "arrow.triangle.2.circlepath", showsTitle: showsTitles)
             }
+            .buttonStyle(BarButtonStyle(size: size))
+            .help("Deal a new game (⌘N)")
             Button {
                 model.undo()
             } label: {
-                Label("Undo", systemImage: "arrow.uturn.backward")
+                label("Undo", "arrow.uturn.backward", showsTitle: showsTitles)
             }
+            .buttonStyle(BarButtonStyle(size: size, isEnabled: model.canUndo))
             .disabled(!model.canUndo)
+            .help("Undo (⌘Z)")
 
-            Picker("Draw", selection: Binding(get: { model.drawCount },
-                                              set: { model.newGame(drawCount: $0) })) {
-                Text("Draw 1").tag(1)
-                Text("Draw 3").tag(3)
+            BarSegments(size: size, options: [("Draw 1", 1), ("Draw 3", 3)], selection: model.drawCount) {
+                model.newGame(drawCount: $0)
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(width: 130)
             .help("Changing the draw mode deals a new game")
 
-            Picker("Level", selection: Binding(get: { model.difficulty },
-                                               set: { model.newGame(difficulty: $0) })) {
-                ForEach(Difficulty.allCases) { level in
-                    Text(level.title).tag(Difficulty?.some(level))
+            BarMenu(size: size, title: model.levelTitle) {
+                Picker("Level", selection: Binding(get: { model.difficulty },
+                                                   set: { model.newGame(difficulty: $0) })) {
+                    ForEach(Difficulty.allCases) { level in
+                        Text(level.title).tag(Difficulty?.some(level))
+                    }
+                    Divider()
+                    Text("Random deal").tag(Difficulty?.none)
                 }
-                Divider()
-                Text("Random deal").tag(Difficulty?.none)
+                .labelsHidden()
+                .pickerStyle(.inline)
             }
-            .labelsHidden()
-            .fixedSize()
             .help("Every level's deals are proven winnable. Random deals may not be.")
 
-            Spacer()
+            Spacer(minLength: 0)
 
             Button {
                 model.soundOn.toggle()
             } label: {
                 Image(systemName: model.soundOn ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                    .frame(width: 18)
+                    .frame(width: size.fontSize * 1.4)
             }
+            .buttonStyle(BarButtonStyle(size: size))
             .help(model.soundOn ? "Turn sound effects off" : "Turn sound effects on")
 
             Button {
                 model.showingStats = true
             } label: {
-                Label("Lv \(model.stats.level) · \(model.stats.rank)", systemImage: "chart.bar.xaxis")
+                label(showsRank ? "Lv \(model.stats.level) · \(model.stats.rank)" : "Lv \(model.stats.level)",
+                      "chart.bar.xaxis", showsTitle: true)
             }
+            .buttonStyle(BarButtonStyle(size: size))
             .help("Statistics, XP and achievements")
 
             TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -362,18 +380,24 @@ struct StatusBar: View {
                         model.togglePause()
                     } label: {
                         Image(systemName: model.isPaused ? "play.fill" : "pause.fill")
-                            .frame(width: 16)
+                            .frame(width: size.fontSize * 1.2)
                     }
+                    .buttonStyle(BarButtonStyle(size: size, isEnabled: model.canPause || model.isPaused))
                     .keyboardShortcut("p") // Space, the main shortcut, is on the Game menu item
                     .disabled(!model.canPause && !model.isPaused)
                     .help(model.isPaused ? "Resume (Space)" : "Pause the timer and hide the table (Space)")
                 }
             }
         }
-        .controlSize(.regular)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(.ultraThinMaterial)
+    }
+
+    private func label(_ title: String, _ symbol: String, showsTitle: Bool) -> some View {
+        HStack(spacing: size.fontSize * 0.45) {
+            Image(systemName: symbol)
+            if showsTitle { Text(title) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
     }
 
     private func stat(_ title: String, _ value: String) -> some View {
@@ -381,6 +405,9 @@ struct StatusBar: View {
             Text(title).foregroundStyle(.secondary)
             Text(value).monospacedDigit().fontWeight(.semibold)
         }
+        .font(.system(size: size.fontSize))
+        .lineLimit(1)
+        .fixedSize()
     }
 }
 

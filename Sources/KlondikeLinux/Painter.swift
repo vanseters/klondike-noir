@@ -14,6 +14,8 @@ enum Palette {
     static let gold: UInt32 = 0xC9A14F
     static let backTop: UInt32 = 0x1C1C21
     static let backBottom: UInt32 = 0x0F0F12
+    /// The rim of a face-down card, so that stacked backs can be told apart and counted.
+    static let backEdge: UInt32 = 0x78736B
     static let black: UInt32 = 0x000000
 
     static func ink(for card: Card) -> UInt32 { card.isRed ? red : ink }
