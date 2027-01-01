@@ -142,7 +142,6 @@ struct CourtArt: View {
     let width: CGFloat
 
     var body: some View {
-        let height = width * BoardLayout.aspect
         let panel = RoundedRectangle(cornerRadius: width * 0.03, style: .continuous)
         let ink = Palette.ink(for: card)
         ZStack {
@@ -159,7 +158,7 @@ struct CourtArt: View {
                 .strokeBorder(CourtPalette.gold, lineWidth: max(0.5, width * 0.005))
             panel.strokeBorder(ink, lineWidth: max(0.75, width * 0.009))
         }
-        .frame(width: width * 0.62, height: height * 0.72)
+        .frame(width: width * CardFaceLayout.courtWidth, height: width * CardFaceLayout.courtHeight)
     }
 }
 

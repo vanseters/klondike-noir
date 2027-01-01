@@ -11,6 +11,7 @@ final class GameModel: ObservableObject {
     private static let difficultyKey = "difficulty"
     private static let statsKey = "playerStats"
     private static let soundKey = "soundEnabled"
+    private static let buttonSizeKey = "buttonSize"
     /// A snapshot of the game in progress, saved after every move. If the app quits mid-game it is
     /// counted as a loss at the next launch, the same as abandoning it for a new deal.
     private static let pendingKey = "pendingResult"
@@ -49,6 +50,10 @@ final class GameModel: ObservableObject {
             UserDefaults.standard.set(soundOn, forKey: Self.soundKey)
         }
     }
+    /// Size of the status bar's buttons, remembered between launches.
+    @Published var buttonSize: ButtonSize {
+        didSet { UserDefaults.standard.set(buttonSize.rawValue, forKey: Self.buttonSizeKey) }
+    }
     private var resultRecorded = false
 
     init() {
@@ -69,6 +74,7 @@ final class GameModel: ObservableObject {
             if let data = try? JSONEncoder().encode(loaded) { defaults.set(data, forKey: Self.statsKey) }
         }
         stats = loaded
+        buttonSize = (defaults.object(forKey: Self.buttonSizeKey) as? Int).flatMap(ButtonSize.init) ?? .large
         let soundEnabled = defaults.object(forKey: Self.soundKey) as? Bool ?? true
         sounds = SoundPlayer(enabled: soundEnabled)
         soundOn = soundEnabled

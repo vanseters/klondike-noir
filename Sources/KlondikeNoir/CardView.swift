@@ -2,18 +2,20 @@ import KlondikeCore
 import SwiftUI
 
 enum Palette {
-    // Noir: a spotlit black table, ivory cards, gold detailing and one deep red.
+    // Noir: a spotlit black table, ivory cards, gold detailing and one bright red.
     static let tableLight = Color(red: 0.165, green: 0.165, blue: 0.19)
     static let tableMid = Color(red: 0.075, green: 0.075, blue: 0.087)
     static let tableDark = Color(red: 0.02, green: 0.02, blue: 0.025)
     // Card stock: a muted, warm ivory that sits softly on the dark table rather than glowing.
     static let paper = Color(red: 0.878, green: 0.851, blue: 0.788)
     static let paperShade = Color(red: 0.820, green: 0.788, blue: 0.718)
-    static let red = Color(red: 0.62, green: 0.10, blue: 0.17)
+    static let red = Color(red: 0.77, green: 0.12, blue: 0.19)
     static let ink = Color(red: 0.08, green: 0.082, blue: 0.098)
     static let gold = Color(red: 0.79, green: 0.63, blue: 0.31)
     static let backTop = Color(red: 0.11, green: 0.11, blue: 0.13)
     static let backBottom = Color(red: 0.06, green: 0.06, blue: 0.07)
+    /// The rim of a face-down card, so that stacked backs can be told apart and counted.
+    static let backEdge = Color(red: 0.47, green: 0.45, blue: 0.42)
 
     static func ink(for card: Card) -> Color { card.isRed ? red : ink }
 }
@@ -48,12 +50,21 @@ struct CardView: View {
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder(isHighlighted ? Palette.gold : .black.opacity(0.22),
-                              lineWidth: isHighlighted ? max(2, width * 0.03) : 0.75)
+                .strokeBorder(edge, lineWidth: edgeWidth)
         )
         .shadow(color: .black.opacity(0.28), radius: width * 0.02, x: 0, y: width * 0.012)
         .accessibilityElement()
         .accessibilityLabel(card.isFaceUp ? card.displayName : "Face-down card")
+    }
+
+    private var edge: Color {
+        if isHighlighted { return Palette.gold }
+        return card.isFaceUp ? .black.opacity(0.22) : Palette.backEdge
+    }
+
+    private var edgeWidth: CGFloat {
+        if isHighlighted { return max(2, width * 0.03) }
+        return card.isFaceUp ? 0.75 : max(1, width * 0.01)
     }
 }
 
@@ -76,14 +87,8 @@ private struct CardFace: View {
                 PipArt(card: card, width: width, height: height)
             }
             CornerIndex(card: card, width: width)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding(.leading, width * 0.055)
-                .padding(.top, width * 0.04)
             CornerIndex(card: card, width: width)
                 .rotationEffect(.degrees(180))
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                .padding(.trailing, width * 0.055)
-                .padding(.bottom, width * 0.04)
         }
         .foregroundStyle(color)
     }
@@ -94,51 +99,33 @@ private struct CornerIndex: View {
     let width: CGFloat
 
     var body: some View {
-        VStack(spacing: width * 0.01) {
+        ZStack {
             Text(card.rankLabel)
-                .font(.system(size: width * 0.2, weight: .bold, design: .rounded))
-                .tracking(card.rank == 10 ? -width * 0.015 : 0)
-                .minimumScaleFactor(0.6)
-                .lineLimit(1)
+                .font(.system(size: width * CardFaceLayout.rankCapHeight / 0.705, weight: .bold, design: .rounded))
+                .tracking(card.rank == 10 ? -width * 0.012 : 0)
+                .fixedSize()
+                .scaleEffect(x: card.rank == 10 ? 0.94 : 1) // keeps "10" within `rankMaxWidth`
+                .position(x: width * CardFaceLayout.indexX, y: width * CardFaceLayout.rankY)
             Image(systemName: card.suit.symbolName)
-                .font(.system(size: width * 0.13))
+                .font(.system(size: width * CardFaceLayout.indexSuitSize))
+                .position(x: width * CardFaceLayout.indexX, y: width * CardFaceLayout.indexSuitY)
         }
-        .frame(width: width * 0.22)
+        .frame(width: width, height: width * BoardLayout.aspect)
     }
 }
 
-/// Classic pip arrangement for 2–10, on a 3-column grid. Lower-half pips point downwards.
 private struct PipArt: View {
     let card: Card
     let width: CGFloat
     let height: CGFloat
 
-    private static let layouts: [Int: [(CGFloat, CGFloat)]] = {
-        let l: CGFloat = 0.31, c: CGFloat = 0.5, r: CGFloat = 0.69
-        let top: CGFloat = 0.2, bottom: CGFloat = 0.8, mid: CGFloat = 0.5
-        let corners = [(l, top), (r, top), (l, bottom), (r, bottom)]
-        return [
-            2: [(c, top), (c, bottom)],
-            3: [(c, top), (c, mid), (c, bottom)],
-            4: corners,
-            5: corners + [(c, mid)],
-            6: corners + [(l, mid), (r, mid)],
-            7: corners + [(l, mid), (r, mid), (c, 0.35)],
-            8: corners + [(l, mid), (r, mid), (c, 0.35), (c, 0.65)],
-            9: [(l, top), (r, top), (l, 0.4), (r, 0.4), (l, 0.6), (r, 0.6), (l, bottom), (r, bottom), (c, mid)],
-            10: [(l, top), (r, top), (l, 0.4), (r, 0.4), (l, 0.6), (r, 0.6), (l, bottom), (r, bottom),
-                 (c, 0.3), (c, 0.7)],
-        ]
-    }()
-
     var body: some View {
-        let pips = Self.layouts[card.rank] ?? []
         ZStack {
-            ForEach(Array(pips.enumerated()), id: \.offset) { _, pip in
+            ForEach(Array(CardFaceLayout.pips(rank: card.rank).enumerated()), id: \.offset) { _, pip in
                 Image(systemName: card.suit.symbolName)
-                    .font(.system(size: width * 0.17))
-                    .rotationEffect(.degrees(pip.1 > 0.55 ? 180 : 0))
-                    .position(x: pip.0 * width, y: pip.1 * height)
+                    .font(.system(size: width * CardFaceLayout.pipSize))
+                    .rotationEffect(.degrees(pip.y > 0.55 ? 180 : 0))
+                    .position(x: pip.x * width, y: pip.y * height)
             }
         }
         .frame(width: width, height: height)

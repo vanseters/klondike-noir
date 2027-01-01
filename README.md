@@ -39,7 +39,7 @@
 
 **Look and sound**
 - A noir look: a black table under a single spotlight, black-and-gold Art Deco card backs, ivory cards,
-  and deep red as the only colour accent
+  and red as the only colour accent
 - All card art drawn in code: double-ended, engraving-style portraits on the court cards, each suit in its own colours
 - Sound effects synthesized at launch: riffle shuffle, draw, place, flip, foundation, undo and a win chime,
   with an on/off switch
